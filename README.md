@@ -1,8 +1,12 @@
 <p align="center">
-  <img src="logo.jpg" width="100" height="100" style="border-radius: 22px;" alt="Kuro Logo" />
+  <img src="logo.png" width="100" height="100" style="border-radius: 22px;" alt="Lightest Launcher Logo" />
 </p>
 
-<h1 align="center">Kuro (黒)</h1>
+<h1 align="center">Lightest Launcher</h1>
+
+<p align="center">
+  <a href="https://github.com/arjncx-lang/Lightest-Launcher/releases/latest"><strong>Download Latest APK (Releases)</strong></a>
+</p>
 
 <p align="center">
   <img src="screenshot.png" width="45%" />
@@ -25,14 +29,14 @@ A single-screen, zero-scroll, pitch-black Android launcher engineered for pure s
 
 The idea hit me while waiting at a bus stop early in the morning for my ride. 
 
-I was tired of hopping between LineageOS Launcher, Microsoft Launcher, and other home screens just trying to get decent battery life out of my phone. On top of the battery drain, I kept thinking about the background telemetry and data collection crawling through typical launchers. I built Kuro in my free time to solve this exact problem: an honest, pitch-black, zero-bloat home screen that does not get in your way.
+I was tired of hopping between LineageOS Launcher, Microsoft Launcher, and other home screens just trying to get decent battery life out of my phone. On top of the battery drain, I kept thinking about the background telemetry and data collection crawling through typical launchers. I built Lightest Launcher in my free time to solve this exact problem: an honest, pitch-black, zero-bloat home screen that does not get in your way.
 
 ---
 
 ## Key Features
 
 ### 1. Single-Screen Zero-Scroll Grid
-Every app you have fits on a single screen. Kuro calculates your display dimensions and proportions icons, font sizes, and row spacing so you never have to scroll down an app drawer again. Everything is one tap away.
+Every app you have fits on a single screen. Lightest Launcher calculates your display dimensions and proportions icons, font sizes, and row spacing so you never have to scroll down an app drawer again. Everything is one tap away.
 
 ### 2. Built-in Work Profile Support
 Work apps stay completely isolated on their own dedicated page. Swipe right to access work apps with custom green badges positioned on the icon corner, keeping work tools organized without cluttering your personal home screen.
@@ -51,7 +55,10 @@ Optional live diagnostics at the top of your screen:
 Pure black pixels are powered off on OLED displays, using 0% backlight power.
 
 ### 6. Zero Background Battery Drain
-Kuro unregisters all listeners when you are inside an app or when your screen is locked. It runs zero polling loops and wakes up only when Android fires a system broadcast.
+Lightest Launcher unregisters all listeners when you are inside an app or when your screen is locked. It runs zero polling loops and wakes up only when Android fires a system broadcast.
+
+### 7. Custom Website Shortcuts
+Pin any website directly into your home app grid (such as `amazon.in`) from **Launcher Settings > Website Shortcuts**, searchable and reorderable alongside your apps.
 
 ---
 
