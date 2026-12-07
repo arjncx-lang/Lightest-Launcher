@@ -32,6 +32,8 @@ fun SettingsScreen(
     val whiteTheme by SettingsPrefs.whiteThemeFlow.collectAsState()
     val calendarMonths by SettingsPrefs.calendarMonthsFlow.collectAsState()
     val hiddenApps by SettingsPrefs.hiddenAppsFlow.collectAsState()
+    val webShortcuts by SettingsPrefs.webShortcutsFlow.collectAsState()
+    var showAddShortcutDialog by remember { mutableStateOf(false) }
 
     // Build a stableKey → label lookup from the full app list (includes hidden apps)
     val appLabelMap = remember(allApps) {
@@ -74,6 +76,52 @@ fun SettingsScreen(
                     Text("Calendar", color = Color.Gray, fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(6.dp))
                     CalendarMonthSelector(selected = calendarMonths, onSelect = { SettingsPrefs.setCalendarMonths(it) })
+
+                    // ── Website Shortcuts ────────────────────────────────────────────
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 20.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Website Shortcuts",
+                            color = LauncherColors.Green,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        TextButton(onClick = { showAddShortcutDialog = true }) {
+                            Text("+ Add", color = LauncherColors.Green, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    if (webShortcuts.isEmpty()) {
+                        Text(
+                            text = "No website shortcuts. Tap + Add to pin one to your app list.",
+                            color = Color.Gray,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+                        )
+                    } else {
+                        webShortcuts.forEach { item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.label, color = Color.White, fontSize = 15.sp)
+                                    Text(item.url, color = Color.Gray, fontSize = 11.sp, maxLines = 1)
+                                }
+                                TextButton(onClick = { SettingsPrefs.removeWebShortcut(item.id) }) {
+                                    Text("Remove", color = Color(0xFFFF6B35), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                    }
 
                     Text("Time & Date", color = LauncherColors.Green, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     SettingsToggle("Time", "Show current time.", hudSettings.showTime) { SettingsPrefs.updateHudSettings(hudSettings.copy(showTime = it)) }
@@ -129,6 +177,71 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showAddShortcutDialog) {
+        var nameInput by remember { mutableStateOf("") }
+        var urlInput by remember { mutableStateOf("") }
+
+        AlertDialog(
+            onDismissRequest = { showAddShortcutDialog = false },
+            containerColor = Color(0xFF1E1E1E),
+            title = {
+                Text("Add Website Shortcut", color = LauncherColors.Green, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = { Text("Name (e.g. Amazon)") },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = LauncherColors.Green,
+                            unfocusedBorderColor = Color.Gray,
+                            focusedLabelColor = LauncherColors.Green,
+                            unfocusedLabelColor = Color.Gray
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = urlInput,
+                        onValueChange = { urlInput = it },
+                        label = { Text("URL (e.g. amazon.in)") },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = LauncherColors.Green,
+                            unfocusedBorderColor = Color.Gray,
+                            focusedLabelColor = LauncherColors.Green,
+                            unfocusedLabelColor = Color.Gray
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (nameInput.isNotBlank() && urlInput.isNotBlank()) {
+                            SettingsPrefs.addWebShortcut(nameInput, urlInput)
+                            showAddShortcutDialog = false
+                        }
+                    }
+                ) {
+                    Text("Save", color = LauncherColors.Green, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddShortcutDialog = false }) {
+                    Text("Cancel", color = Color.Gray)
+                }
+            }
+        )
     }
 }
 

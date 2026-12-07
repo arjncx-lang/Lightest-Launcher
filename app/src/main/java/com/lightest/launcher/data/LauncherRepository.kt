@@ -5,10 +5,16 @@ import android.content.Context
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.UserManager
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.lightest.launcher.model.AppItem
 import com.lightest.launcher.model.IconEntry
@@ -89,6 +95,21 @@ object LauncherRepository {
                     )
                 )
             }
+        }
+
+        for (shortcut in SettingsPrefs.webShortcutsFlow.value) {
+            apps.add(
+                AppItem(
+                    label = shortcut.label,
+                    labelLower = shortcut.label.lowercase(),
+                    stableKey = "web|${shortcut.id}",
+                    packageName = "web.shortcut",
+                    className = shortcut.id,
+                    isWorkProfile = false,
+                    userHandle = null,
+                    shortcutUrl = shortcut.url
+                )
+            )
         }
 
         var appsList = apps.distinctBy { it.stableKey }
@@ -218,6 +239,9 @@ object LauncherRepository {
         densityDpi: Int,
         iconSizePx: Int
     ): IconEntry? {
+        if (app.isWebShortcut) {
+            return generateWebShortcutIcon(app.label, iconSizePx)
+        }
         return try {
             var isAdaptive = false
             val component = ComponentName(app.packageName, app.className)
@@ -338,10 +362,10 @@ object LauncherRepository {
 
             if (q.isNotEmpty()) {
                 val label = app.labelLower
-                val pkg = app.packageName
+                val target = app.shortcutUrl?.lowercase() ?: app.packageName
                 when {
-                    label.startsWith(q) || pkg.startsWith(q) -> { /* prefix */ }
-                    label.contains(q) || pkg.contains(q) -> {
+                    label.startsWith(q) || target.startsWith(q) -> { /* prefix */ }
+                    label.contains(q) || target.contains(q) -> {
                         if (app.isWorkProfile) workSub.add(app) else regularSub.add(app)
                         continue
                     }
@@ -353,5 +377,45 @@ object LauncherRepository {
         if (regularSub.isNotEmpty()) regularPrefix.addAll(regularSub)
         if (workSub.isNotEmpty()) workPrefix.addAll(workSub)
         return regularPrefix to workPrefix
+    }
+
+    private fun generateWebShortcutIcon(label: String, sizePx: Int): IconEntry {
+        val size = sizePx.coerceAtLeast(72)
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(22, 26, 23)
+            style = Paint.Style.FILL
+        }
+        val radius = size * 0.24f
+        canvas.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), radius, radius, bgPaint)
+
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(76, 175, 80)
+            style = Paint.Style.STROKE
+            strokeWidth = (size * 0.04f).coerceAtLeast(2f)
+        }
+        val inset = borderPaint.strokeWidth / 2f
+        canvas.drawRoundRect(RectF(inset, inset, size - inset, size - inset), radius, radius, borderPaint)
+
+        val initial = label.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "W"
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = size * 0.48f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val fm = textPaint.fontMetrics
+        val baseline = (size / 2f) - ((fm.ascent + fm.descent) / 2f)
+        canvas.drawText(initial, size / 2f, baseline, textPaint)
+
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(76, 175, 80)
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(size * 0.80f, size * 0.80f, size * 0.08f, dotPaint)
+
+        return IconEntry(bitmap = bmp.asImageBitmap(), isAdaptive = false)
     }
 }

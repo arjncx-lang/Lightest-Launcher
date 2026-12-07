@@ -20,8 +20,11 @@ data class AppItem(
     val packageName: String,
     val className: String,
     val isWorkProfile: Boolean = false,
-    val userHandle: android.os.UserHandle? = null
-)
+    val userHandle: android.os.UserHandle? = null,
+    val shortcutUrl: String? = null
+) {
+    val isWebShortcut: Boolean get() = shortcutUrl != null
+}
 
 /** GPU-ready icon plus adaptive crop flag (known only after decode). */
 @Immutable

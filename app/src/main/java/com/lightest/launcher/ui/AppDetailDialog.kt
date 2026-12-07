@@ -71,9 +71,11 @@ fun AppDetailDialog(
     // Version/size loaded only when dialog opens — never on home-grid cold start.
     var details by remember(appItem.packageName) { mutableStateOf<PackageDetails?>(null) }
 
-    LaunchedEffect(appItem.packageName) {
-        details = withContext(Dispatchers.IO) {
-            LauncherRepository.getPackageDetails(context, appItem.packageName)
+    LaunchedEffect(appItem.packageName, appItem.isWebShortcut) {
+        if (!appItem.isWebShortcut) {
+            details = withContext(Dispatchers.IO) {
+                LauncherRepository.getPackageDetails(context, appItem.packageName)
+            }
         }
     }
 
@@ -137,7 +139,7 @@ fun AppDetailDialog(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = appItem.packageName,
+                    text = appItem.shortcutUrl ?: appItem.packageName,
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = Color.LightGray,
                         fontSize = 12.sp
@@ -147,72 +149,76 @@ fun AppDetailDialog(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                if (!appItem.isWebShortcut) {
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val versionText = details?.versionName ?: "…"
-                    val sizeText = details?.formattedSize ?: "…"
-
-                    Surface(
-                        shape = buttonShape,
-                        color = dialogBg,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, dialogBorder),
-                        modifier = Modifier.padding(end = 8.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = "Version: $versionText",
-                            color = dialogText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
+                        val versionText = details?.versionName ?: "…"
+                        val sizeText = details?.formattedSize ?: "…"
 
-                    Surface(
-                        shape = buttonShape,
-                        color = dialogBg,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, dialogBorder)
-                    ) {
-                        Text(
-                            text = "Size: $sizeText",
-                            color = dialogText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                OutlinedButton(
-                    onClick = {
-                        onDismiss()
-                        val intent = Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", appItem.packageName, null)
-                        ).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        Surface(
+                            shape = buttonShape,
+                            color = dialogBg,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, dialogBorder),
+                            modifier = Modifier.padding(end = 8.dp)
+                        ) {
+                            Text(
+                                text = "Version: $versionText",
+                                color = dialogText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
                         }
-                        context.startActivity(intent)
-                    },
-                    shape = buttonShape,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, dialogBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = dialogText
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                ) {
-                    Text("App Info", fontWeight = FontWeight.SemiBold)
-                }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            shape = buttonShape,
+                            color = dialogBg,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, dialogBorder)
+                        ) {
+                            Text(
+                                text = "Size: $sizeText",
+                                color = dialogText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", appItem.packageName, null)
+                            ).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        },
+                        shape = buttonShape,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, dialogBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = dialogText
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text("App Info", fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                } else {
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
 
                 OutlinedButton(
                     onClick = {
@@ -233,9 +239,15 @@ fun AppDetailDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Hide App — removes from launcher; restorable via Settings > Hidden Apps
                 OutlinedButton(
-                    onClick = onHideApp,
+                    onClick = {
+                        if (appItem.isWebShortcut) {
+                            SettingsPrefs.removeWebShortcut(appItem.className)
+                            onDismiss()
+                        } else {
+                            onHideApp()
+                        }
+                    },
                     shape = buttonShape,
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp, Color(0xFFFF6B35)
@@ -247,7 +259,10 @@ fun AppDetailDialog(
                         .fillMaxWidth()
                         .height(48.dp)
                 ) {
-                    Text("Hide App", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (appItem.isWebShortcut) "Delete Shortcut" else "Hide App",
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }

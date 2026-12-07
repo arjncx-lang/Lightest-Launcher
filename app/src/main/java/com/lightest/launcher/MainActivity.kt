@@ -243,6 +243,8 @@ fun PitchBlackLauncherScreen() {
         }
     }
 
+    val webShortcuts by SettingsPrefs.webShortcutsFlow.collectAsState()
+
     LaunchedEffect(Unit) {
         val apps = withContext(Dispatchers.IO) {
             LauncherRepository.getInstalledApps(context)
@@ -250,6 +252,15 @@ fun PitchBlackLauncherScreen() {
         installedApps = apps
         isLoading = false
         startIconLoad(apps)
+    }
+
+    LaunchedEffect(webShortcuts) {
+        if (!isLoading) {
+            val apps = withContext(Dispatchers.IO) {
+                LauncherRepository.getInstalledApps(context)
+            }
+            applyAppList(apps)
+        }
     }
 
     DisposableEffect(Unit) {
@@ -1221,6 +1232,13 @@ fun AppCard(
 
 private fun launchApp(context: Context, app: AppItem) {
     try {
+        if (app.shortcutUrl != null) {
+            val webIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(app.shortcutUrl)).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            context.startActivity(webIntent)
+            return
+        }
         if (app.userHandle != null) {
             val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE)
                 as android.content.pm.LauncherApps

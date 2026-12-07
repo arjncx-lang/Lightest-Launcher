@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
 
 object SettingsPrefs {
     private const val PREFS_NAME = "launcher_settings"
@@ -13,6 +15,8 @@ object SettingsPrefs {
     private const val KEY_WHITE_THEME = "white_theme"
     private const val KEY_CALENDAR_MONTHS = "calendar_months"
     private const val KEY_HIDDEN_APPS = "hidden_apps"
+    private const val KEY_WEB_SHORTCUTS = "web_shortcuts"
+    private const val KEY_WEB_SHORTCUTS_SEEDED = "web_shortcuts_seeded"
 
     private lateinit var prefs: SharedPreferences
 
@@ -35,6 +39,9 @@ object SettingsPrefs {
     private val _hiddenAppsFlow = MutableStateFlow<Set<String>>(emptySet())
     val hiddenAppsFlow: StateFlow<Set<String>> = _hiddenAppsFlow.asStateFlow()
 
+    private val _webShortcutsFlow = MutableStateFlow<List<WebShortcut>>(emptyList())
+    val webShortcutsFlow: StateFlow<List<WebShortcut>> = _webShortcutsFlow.asStateFlow()
+
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         _showWorkAppsFlow.value = prefs.getBoolean(KEY_SHOW_WORK_APPS, true)
@@ -42,6 +49,14 @@ object SettingsPrefs {
         _whiteThemeFlow.value = prefs.getBoolean(KEY_WHITE_THEME, false)
         _calendarMonthsFlow.value = prefs.getInt(KEY_CALENDAR_MONTHS, 1)
         _hiddenAppsFlow.value = prefs.getStringSet(KEY_HIDDEN_APPS, emptySet()) ?: emptySet()
+        if (!prefs.getBoolean(KEY_WEB_SHORTCUTS_SEEDED, false)) {
+            val defaultList = listOf(WebShortcut(id = "web_amazon", label = "Amazon", url = "https://www.amazon.in"))
+            saveWebShortcuts(defaultList)
+            prefs.edit().putBoolean(KEY_WEB_SHORTCUTS_SEEDED, true).apply()
+            _webShortcutsFlow.value = defaultList
+        } else {
+            _webShortcutsFlow.value = loadWebShortcuts()
+        }
 
         _hudSettingsFlow.value = HudSettings(
             showTime = prefs.getBoolean("show_time", true),
@@ -110,7 +125,71 @@ object SettingsPrefs {
         prefs.edit().putStringSet(KEY_HIDDEN_APPS, updated).apply()
         _hiddenAppsFlow.value = updated
     }
+
+    fun addWebShortcut(label: String, rawUrl: String) {
+        val cleanLabel = label.trim().ifEmpty { return }
+        var cleanUrl = rawUrl.trim().ifEmpty { return }
+        if (!cleanUrl.startsWith("http://", ignoreCase = true) &&
+            !cleanUrl.startsWith("https://", ignoreCase = true)
+        ) {
+            cleanUrl = "https://$cleanUrl"
+        }
+        val item = WebShortcut(
+            id = "web_${System.currentTimeMillis()}",
+            label = cleanLabel,
+            url = cleanUrl
+        )
+        val updated = _webShortcutsFlow.value + item
+        saveWebShortcuts(updated)
+        _webShortcutsFlow.value = updated
+    }
+
+    fun removeWebShortcut(id: String) {
+        val updated = _webShortcutsFlow.value.filterNot { it.id == id }
+        saveWebShortcuts(updated)
+        _webShortcutsFlow.value = updated
+    }
+
+    private fun saveWebShortcuts(list: List<WebShortcut>) {
+        val arr = JSONArray()
+        for (item in list) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", item.id)
+                    put("label", item.label)
+                    put("url", item.url)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_WEB_SHORTCUTS, arr.toString()).apply()
+    }
+
+    private fun loadWebShortcuts(): List<WebShortcut> {
+        val raw = prefs.getString(KEY_WEB_SHORTCUTS, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val id = obj.optString("id")
+                    val label = obj.optString("label")
+                    val url = obj.optString("url")
+                    if (id.isNotBlank() && label.isNotBlank() && url.isNotBlank()) {
+                        add(WebShortcut(id = id, label = label, url = url))
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
 }
+
+data class WebShortcut(
+    val id: String,
+    val label: String,
+    val url: String
+)
 
 data class HudSettings(
     val showTime: Boolean = true,
