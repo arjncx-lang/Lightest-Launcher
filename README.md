@@ -78,3 +78,13 @@ Pin any website directly into your home app grid (such as `amazon.in`) from **La
    adb install -r Kuro-v1.9.2.apk
    ```
 3. Set Kuro as your default home app.
+
+
+---
+
+## FAQ
+
+- **What is Lightest Launcher?**
+  Lightest Launcher is a free, open-source, pitch-black (`#000000`) Android home screen launcher built in Kotlin and Jetpack Compose for maximum battery life, single-screen speed, and zero background telemetry.
+- **Does Lightest Launcher support Android Work Profiles and website shortcuts?**
+  Yes. It separates Work Profile apps onto a dedicated swipe page and lets you pin custom website shortcuts directly into your app grid.
